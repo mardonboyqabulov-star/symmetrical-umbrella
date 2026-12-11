@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mars CRM — o'quv markaz boshqaruvi</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--dust:#c1440e;--dust2:#e0662f;--ink:#1d1512;--sand:#f4ebe3;--card:#fff;--line:#e6d9cd;--mut:#7a6a60;--ok:#2f8f5b;--bad:#c0392b;--warn:#d9902b}
+*{box-sizing:border-box}body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:var(--sand);color:var(--ink)}
+button,input,select,textarea{font:inherit}
+.login{min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 20% 10%,#7d2a0a,#1d1512 60%);padding:16px}
+.lbox{background:var(--card);padding:32px;border-radius:14px;width:100%;max-width:400px}
+.lbox h1{margin:0 0 4px;font-size:28px;color:var(--dust)}.lbox p{color:var(--mut);margin:0 0 18px}
+.demo{margin-top:16px;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:12px}
+.demo b{cursor:pointer;color:var(--dust)}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin:4px 0 12px;background:#fff}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--dust2);outline-offset:1px}
+label{font-size:13px;color:var(--mut)}
+.btn{background:var(--dust);color:#fff;border:0;padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--dust2)}.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.r{background:var(--bad)}.btn.s{padding:5px 10px;font-size:13px}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--ink);color:#e9dcd2;padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+aside h2{margin:0 8px 18px;color:#fff;font-size:22px}aside h2 span{color:var(--dust2)}
+aside a{display:block;padding:10px 12px;border-radius:8px;cursor:pointer;margin-bottom:2px;color:#cdbdb2}
+aside a:hover{background:#2c211c}aside a.on{background:var(--dust);color:#fff}
+.me{margin-top:auto;padding:10px;font-size:13px;border-top:1px solid #3a2c25}.me small{color:#a8978c;display:block}
+main{padding:28px;max-width:1100px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1.t{margin:0;font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.st b{font-size:30px;display:block;color:var(--dust)}.st span{color:var(--mut);font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mut);font-weight:500;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid #f1e8df;vertical-align:middle}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;background:#f1e3d8}.tag.ok{background:#d9f0e3;color:var(--ok)}.tag.bad{background:#f8dcd8;color:var(--bad)}.tag.w{background:#fbeccf;color:#9a6410}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{margin:0}
+.bar{height:8px;background:#efe3d8;border-radius:9px;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:var(--dust)}
+#modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:9}
+#modal.on{display:grid}#modal form{background:#fff;padding:24px;border-radius:14px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
+#modal h3{margin:0 0 14px}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:10}
+.empty{color:var(--mut);padding:18px;text-align:center}
+.menu{display:none}
+@media(max-width:760px){.app{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:16px}}
+@media(prefers-reduced-motion:no-preference){#toast{animation:in .2s}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<div id="root"></div><div id="modal"></div><div id="toast"></div>
+<script>
+const K='mars_crm_v1',$=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10), month=()=>today().slice(0,7);
+const ROLES={superadmin:'Super admin',admin:'Admin',teacher:'Ustoz',student:"O'quvchi"};
+
+function seed(){
+ const u=(name,login,pass,role,phone,groupId)=>({id:uid(),name,login,pass,role,phone,groupId});
+ const t1=u('Aziz Karimov','ustoz','ustoz123','teacher','+998901112233'),t2=u('Dilnoza Aliyeva','dilnoza','123456','teacher','+998909998877');
+ const c1={id:uid(),name:'Frontend',price:600000},c2={id:uid(),name:'Python',price:700000};
+ const g1={id:uid(),name:'F-21',courseId:c1.id,teacherId:t1.id,days:'Du-Chor-Ju',time:'14:00'},g2={id:uid(),name:'P-07',courseId:c2.id,teacherId:t2.id,days:'Se-Pay-Shan',time:'16:00'};
+ const st=[u('Jasur Toshmatov','oquvchi','oq123','student','+998933334455',g1.id),u('Madina Yusupova','madina','123456','student','+998977771122',g1.id),u('Sardor Rahimov','sardor','123456','student','+998935556677',g2.id),u('Nodira Qodirova','nodira','123456','student','+998941234567',g2.id)];
+ const tk={id:uid(),gid:g1.id,title:'HTML portfolio sahifa',due:today(),max:100};
+ return {users:[u('Bosh administrator','super','super123','superadmin',''),u('Malika Admin','admin','admin123','admin','+998900000000'),t1,t2,...st],
+  courses:[c1,c2],groups:[g1,g2],att:[],tasks:[tk],subs:[],pays:[],news:[{id:uid(),text:"Markazga xush kelibsiz! Dars jadvaliga e'tibor bering.",date:today()}],log:[]};
+}
+let db;try{db=JSON.parse(localStorage.getItem(K))||seed()}catch(e){db=seed()}
+let me=null,page='dash',ctx={q:'',gid:'',date:today(),tid:''};
+function save(){try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}}
+function log(a){db.log.unshift({t:new Date().toLocaleString(),u:me.name,a});db.log=db.log.slice(0,100);save()}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)}
+const by=(arr,id)=>arr.find(x=>x.id===id);
+const coins=sid=>db.subs.filter(s=>s.sid===sid&&s.score!=null).reduce((a,s)=>a+Number(s.score),0);
+const attPct=sid=>{const r=db.att.filter(a=>a.sid===sid);return r.length?Math.round(r.filter(a=>a.st!=='no').length/r.length*100):null};
+const myGroups=()=>me.role==='teacher'?db.groups.filter(g=>g.teacherId===me.id):db.groups;
+const studentsOf=gid=>db.users.filter(u=>u.role==='student'&&u.groupId===gid);
+const money=n=>Number(n).toLocaleString('ru-RU')+" so'm";
+const gName=id=>by(db.groups,id)?.name||'—';
+
+const NAV={
+ superadmin:[['dash','Bosh sahifa'],['admins','Adminlar'],['students',"O'quvchilar"],['teachers','Ustozlar'],['groups','Guruhlar va kurslar'],['pay',"To'lovlar"],['news','Yangiliklar'],['log','Harakatlar tarixi']],
+ admin:[['dash','Bosh sahifa'],['students',"O'quvchilar"],['teachers','Ustozlar'],['groups','Guruhlar va kurslar'],['pay',"To'lovlar"],['news','Yangiliklar']],
+ teacher:[['dash','Bosh sahifa'],['att','Davomat'],['tasks','Vazifalar'],['rank','Reyting']],
+ student:[['dash','Bosh sahifa'],['mytasks','Vazifalarim'],['myatt','Davomatim'],['rank','Reyting'],['mypay',"To'lovlarim"]]};
+
+/* ---------- modal form ---------- */
+function form(title,fields,cb,okText='Saqlash'){
+ const m=$('#modal');
+ m.innerHTML=`<form><h3>${esc(title)}</h3>${fields.map(f=>`<label>${esc(f.l)}${f.t==='sel'?`<select name="${f.k}">${f.o.map(o=>`<option value="${esc(o[0])}" ${o[0]===f.v?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`:f.t==='area'?`<textarea name="${f.k}" rows="5" ${f.req?'required':''}>${esc(f.v)}</textarea>`:`<input name="${f.k}" type="${f.t||'text'}" value="${esc(f.v)}" ${f.req?'required':''}>`}</label>`).join('')}
+ <div class="row"><button class="btn">${okText}</button><button type="button" class="btn g" data-a="close">Bekor qilish</button></div></form>`;
+ m.classList.add('on');
+ m.querySelector('form').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));if(cb(o)!==false){m.classList.remove('on');render()}};
+ const i=m.querySelector('input,select,textarea');i&&i.focus();
+}
+const closeM=()=>$('#modal').classList.remove('on');
+
+/* ---------- pages ---------- */
+const tbl=(h,r)=>r.length?`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<div class="empty">Hozircha ma'lumot yo'q. Yuqoridagi tugma orqali qo'shing.</div>`;
+const stat=(n,l)=>`<div class="st"><b>${n}</b><span>${l}</span></div>`;
+const search=()=>`<input data-a="q" placeholder="Qidirish..." value="${esc(ctx.q)}" style="max-width:240px">`;
+
+function pDash(){
+ let s='';
+ if(me.role==='student'){
+  const pend=db.tasks.filter(t=>t.gid===me.groupId&&!db.subs.some(x=>x.tid===t.id&&x.sid===me.id)).length;
+  s=stat(coins(me.id),'Coinlar')+stat(attPct(me.id)==null?'—':attPct(me.id)+'%','Davomat')+stat(pend,'Topshirilmagan vazifa')+stat(gName(me.groupId),'Guruhim');
+ }else if(me.role==='teacher'){
+  const gs=myGroups().map(g=>g.id),tk=db.tasks.filter(t=>gs.includes(t.gid)).map(t=>t.id);
+  s=stat(gs.length,'Guruhlarim')+stat(db.users.filter(u=>gs.includes(u.groupId)).length,"O'quvchilarim")+stat(db.subs.filter(x=>tk.includes(x.tid)&&x.score==null).length,'Baholanmagan ishlar');
+ }else{
+  const paid=db.pays.filter(p=>p.month===month()&&p.paid).reduce((a,p)=>a+p.amount,0);
+  s=stat(db.users.filter(u=>u.role==='student').length,"O'quvchilar")+stat(db.users.filter(u=>u.role==='teacher').length,'Ustozlar')+stat(db.groups.length,'Guruhlar')+stat(money(paid),"Shu oy tushum");
+  if(me.role==='superadmin')s+=stat(db.users.filter(u=>u.role==='admin').length,'Adminlar');
+ }
+ const bars=me.role==='student'||me.role==='teacher'?'':`<div class="box"><b>Guruhlar to'lanish holati (${month()})</b><br><br>${db.groups.map(g=>{const st=studentsOf(g.id),p=st.filter(x=>db.pays.some(y=>y.sid===x.id&&y.month===month()&&y.paid)).length,pc=st.length?Math.round(p/st.length*100):0;return `<div class="row" style="margin-bottom:8px"><span style="width:80px">${esc(g.name)}</span><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div><span>${pc}%</span></div>`}).join('')||'<div class="empty">Guruh yo\'q</div>'}</div>`;
+ return `<div class="grid">${s}</div>${bars}<div class="box"><b>Yangiliklar</b>${db.news.map(n=>`<p><span class="tag">${n.date}</span> ${esc(n.text)}</p>`).join('')||'<div class="empty">Yangilik yo\'q</div>'}</div>`;
+}
+
+function pUsers(role){
+ const q=ctx.q.toLowerCase(),l=db.users.filter(u=>u.role===role&&(u.name+u.login+u.phone).toLowerCase().includes(q));
+ const st=role==='student';
+ const h=['Ism','Login','Telefon'].concat(st?['Guruh','Coin','Davomat']:[],role==='teacher'?['Guruhlari']:[],['']);
+ const rows=l.map(u=>[esc(u.name),esc(u.login),esc(u.phone),...(st?[esc(gName(u.groupId)),coins(u.id),attPct(u.id)==null?'—':attPct(u.id)+'%']:[]),...(role==='teacher'?[db.groups.filter(g=>g.teacherId===u.id).map(g=>esc(g.name)).join(', ')||'—']:[]),
+  `<div class="row"><button class="btn g s" data-a="euser" data-id="${u.id}">Tahrirlash</button><button class="btn r s" data-a="duser" data-id="${u.id}">O'chirish</button></div>`]);
+ return `<div class="top">${search()}<button class="btn" data-a="auser" data-r="${role}">+ Qo'shish</button></div><div class="box">${tbl(h,rows)}</div>`;
+}
+function userFields(role,u={}){
+ const f=[{l:'Ism familiya',k:'name',v:u.name||'',req:1},{l:'Login',k:'login',v:u.login||'',req:1},{l:'Parol',k:'pass',v:u.pass||'',req:1},{l:'Telefon',k:'phone',v:u.phone||''}];
+ if(role==='student')f.push({l:'Guruh',k:'groupId',t:'sel',v:u.groupId,o:db.groups.map(g=>[g.id,g.name])});
+ return f;
+}
+function saveUser(o,role,id){
+ if(db.users.some(x=>x.login===o.login&&x.id!==id)){toast('Bu login band!');return false}
+ if(o.pass.length<4){toast("Parol kamida 4 belgi bo'lsin");return false}
+ if(id)Object.assign(by(db.users,id),o);else db.users.push({id:uid(),role,...o});
+ log((id?'Tahrirlandi: ':"Qo'shildi: ")+o.name);toast('Saqlandi');
+}
+
+function pGroups(){
+ const cr=db.courses.map(c=>[esc(c.name),money(c.price),db.groups.filter(g=>g.courseId===c.id).length,`<div class="row"><button class="btn g s" data-a="ecourse" data-id="${c.id}">Tahrirlash</button><button class="btn r s" data-a="dcourse" data-id="${c.id}">O'chirish</button></div>`]);
+ const gr=db.groups.map(g=>[esc(g.name),esc(by(db.courses,g.courseId)?.name||'—'),esc(by(db.users,g.teacherId)?.name||'—'),esc(g.days+' '+g.time),studentsOf(g.id).length,`<div class="row"><button class="btn g s" data-a="egroup" data-id="${g.id}">Tahrirlash</button><button class="btn r s" data-a="dgroup" data-id="${g.id}">O'chirish</button></div>`]);
+ return `<div class="top"><h2 style="margin:0">Kurslar</h2><button class="btn" data-a="acourse">+ Kurs</button></div><div class="box">${tbl(['Kurs','Narxi','Guruhlar',''],cr)}</div>
+ <div class="top"><h2 style="margin:0">Guruhlar</h2><button class="btn" data-a="agroup">+ Guruh</button></div><div class="box">${tbl(['Guruh','Kurs','Ustoz','Jadval',"O'quvchi",''],gr)}</div>`;
+}
+const courseF=c=>[{l:'Kurs nomi',k:'name',v:c?.name||'',req:1},{l:"Narxi (so'm)",k:'price',t:'number',v:c?.price||'',req:1}];
+const groupF=g=>[{l:'Guruh nomi',k:'name',v:g?.name||'',req:1},{l:'Kurs',k:'courseId',t:'sel',v:g?.courseId,o:db.courses.map(c=>[c.id,c.name])},{l:'Ustoz',k:'teacherId',t:'sel',v:g?.teacherId,o:db.users.filter(u=>u.role==='teacher').map(u=>[u.id,u.name])},{l:'Kunlar',k:'days',v:g?.days||'Du-Chor-Ju',req:1},{l:'Vaqt',k:'time',t:'time',v:g?.time||'14:00',req:1}];
+
+function pPay(){
+ const l=db.users.filter(u=>u.role==='student'&&(u.name).toLowerCase().includes(ctx.q.toLowerCase()));
+ const rows=l.map(u=>{const g=by(db.groups,u.groupId),price=by(db.courses,g?.courseId)?.price||0,p=db.pays.find(x=>x.sid===u.id&&x.month===month());
+  return [esc(u.name),esc(g?.name||'—'),money(price),p?.paid?'<span class="tag ok">To\'langan</span>':'<span class="tag bad">Qarz</span>',`<button class="btn s ${p?.paid?'g':''}" data-a="pay" data-id="${u.id}" data-p="${price}">${p?.paid?'Bekor qilish':"To'langan deb belgilash"}</button>`]});
+ const tot=db.pays.filter(p=>p.month===month()&&p.paid).reduce((a,p)=>a+p.amount,0);
+ return `<div class="top">${search()}<span class="tag ok">Shu oy (${month()}) tushum: ${money(tot)}</span></div><div class="box">${tbl(["O'quvchi",'Guruh','Summa','Holat',''],rows)}</div>`;
+}
+function pNews(){
+ return `<div class="top"><h2 style="margin:0">Yangiliklar</h2><button class="btn" data-a="anews">+ E'lon</button></div><div class="box">${tbl(['Sana',"E'lon",''],db.news.map(n=>[n.date,esc(n.text),`<button class="btn r s" data-a="dnews" data-id="${n.id}">O'chirish</button>`]))}</div>`;
+}
+function pLog(){return `<div class="box">${tbl(['Vaqt','Kim','Harakat'],db.log.map(x=>[x.t,esc(x.u),esc(x.a)]))}</div>`}
+
+function pAtt(){
+ const gs=myGroups();if(!ctx.gid||!gs.some(g=>g.id===ctx.gid))ctx.gid=gs[0]?.id||'';
+ const sel=`<div class="row"><select data-a="gid" style="max-width:200px">${gs.map(g=>`<option value="${g.id}" ${g.id===ctx.gid?'selected':''}>${esc(g.name)}</option>`).join('')}</select><input type="date" data-a="date" value="${ctx.date}" style="max-width:170px"></div>`;
+ const rows=studentsOf(ctx.gid).map(u=>{const r=db.att.find(a=>a.gid===ctx.gid&&a.sid===u.id&&a.date===ctx.date);
+  const b=(st,tx,c)=>`<button class="btn s ${r?.st===st?c:'g'}" data-a="mark" data-id="${u.id}" data-s="${st}">${tx}</button>`;
+  return [esc(u.name),`<div class="row">${b('yes','Keldi','')}${b('late','Kechikdi','')}${b('no','Kelmadi','r')}</div>`,attPct(u.id)==null?'—':attPct(u.id)+'%']});
+ return `<div class="top">${sel}</div><div class="box">${gs.length?tbl(["O'quvchi",'Holat',"Umumiy davomat"],rows):'<div class="empty">Sizga guruh biriktirilmagan.</div>'}</div>`;
+}
+function pTasks(){
+ if(ctx.tid){const t=by(db.tasks,ctx.tid);
+  const rows=studentsOf(t.gid).map(u=>{const s=db.subs.find(x=>x.tid===t.id&&x.sid===u.id);
+   return [esc(u.name),s?esc(s.text):'<span class="tag w">Topshirmagan</span>',s?(s.score==null?'<span class="tag w">Baholanmagan</span>':`<span class="tag ok">${s.score}/${t.max}</span>`):'—',s?`<button class="btn s" data-a="grade" data-id="${s.id}">Baholash</button>`:'']});
+  return `<div class="top"><button class="btn g" data-a="back">← Orqaga</button><h2 style="margin:0">${esc(t.title)}</h2></div><div class="box">${tbl(["O'quvchi",'Javob','Ball',''],rows)}</div>`;}
+ const rows=db.tasks.filter(t=>myGroups().some(g=>g.id===t.gid)).map(t=>[esc(t.title),esc(gName(t.gid)),t.due,t.max,db.subs.filter(s=>s.tid===t.id).length+'/'+studentsOf(t.gid).length,`<div class="row"><button class="btn s" data-a="open" data-id="${t.id}">Ko'rish va baholash</button><button class="btn r s" data-a="dtask" data-id="${t.id}">O'chirish</button></div>`]);
+ return `<div class="top"><h2 style="margin:0">Vazifalar</h2><button class="btn" data-a="atask">+ Vazifa</button></div><div class="box">${tbl(['Sarlavha','Guruh','Muddat','Max ball','Topshirildi',''],rows)}</div>`;
+}
+function pMyTasks(){
+ const rows=db.tasks.filter(t=>t.gid===me.groupId).map(t=>{const s=db.subs.find(x=>x.tid===t.id&&x.sid===me.id),late=!s&&t.due<today();
+  return [esc(t.title),t.due+(late?' <span class="tag bad">Muddat o\'tgan</span>':''),s?(s.score==null?'<span class="tag w">Tekshirilmoqda</span>':`<span class="tag ok">${s.score}/${t.max}</span>`):'<span class="tag bad">Topshirilmagan</span>',s&&s.score!=null?'':`<button class="btn s" data-a="submit" data-id="${t.id}">${s?'Qayta yuborish':'Topshirish'}</button>`]});
+ return `<div class="box">${tbl(['Vazifa','Muddat','Holat',''],rows)}</div>`;
+}
+function pMyAtt(){
+ const r=db.att.filter(a=>a.sid===me.id).sort((a,b)=>b.date.localeCompare(a.date));const L={yes:'Keldi',late:'Kechikdi',no:'Kelmadi'},C={yes:'ok',late:'w',no:'bad'};
+ return `<div class="grid">${stat(attPct(me.id)==null?'—':attPct(me.id)+'%','Umumiy davomat')}</div><div class="box">${tbl(['Sana','Holat'],r.map(a=>[a.date,`<span class="tag ${C[a.st]}">${L[a.st]}</span>`]))}</div>`;
+}
+function pRank(){
+ let l=db.users.filter(u=>u.role==='student');if(me.role==='student')l=l.filter(u=>u.groupId===me.groupId);
+ l=l.sort((a,b)=>coins(b.id)-coins(a.id));
+ return `<div class="box">${tbl(["O'rin",'Ism','Guruh','Coin'],l.map((u,i)=>[['🥇','🥈','🥉'][i]||i+1,esc(u.name)+(u.id===me.id?' (siz)':''),esc(gName(u.groupId)),`<b>${coins(u.id)}</b>`]))}</div>`;
+}
+function pMyPay(){
+ const p=db.pays.filter(x=>x.sid===me.id).sort((a,b)=>b.month.localeCompare(a.month));
+ return `<div class="box">${tbl(['Oy','Summa','Holat'],p.map(x=>[x.month,money(x.amount),x.paid?'<span class="tag ok">To\'langan</span>':'<span class="tag bad">Qarz</span>']))}</div>`;
+}
+
+const PAGES={dash:pDash,admins:()=>pUsers('admin'),students:()=>pUsers('student'),teachers:()=>pUsers('teacher'),groups:pGroups,pay:pPay,news:pNews,log:pLog,att:pAtt,tasks:pTasks,mytasks:pMyTasks,myatt:pMyAtt,rank:pRank,mypay:pMyPay};
+
+/* ---------- render ---------- */
+function render(){
+ const root=$('#root');
+ if(!me){
+  root.innerHTML=`<div class="login"><form class="lbox" id="lf"><h1>Mars CRM</h1><p>O'quv markaz boshqaruv tizimi</p><label>Login<input name="l" autocomplete="username" required></label><label>Parol<input name="p" type="password" autocomplete="current-password" required></label><button class="btn" style="width:100%">Kirish</button>
+  <div class="demo">Demo hisoblar (bosing):<br><b data-demo="super|super123">Super admin</b> · <b data-demo="admin|admin123">Admin</b> · <b data-demo="ustoz|ustoz123">Ustoz</b> · <b data-demo="oquvchi|oq123">O'quvchi</b></div></form></div>`;
+  $('#lf').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),u=db.users.find(x=>x.login===f.get('l').trim()&&x.pass===f.get('p'));
+   if(!u)return toast("Login yoki parol noto'g'ri");me=u;page='dash';ctx.q='';render()};
+  return;
+ }
+ const nav=NAV[me.role],title=nav.find(n=>n[0]===page)?.[1]||'';
+ root.innerHTML=`<div class="app"><aside><h2>Mars<span>CRM</span></h2>${nav.map(n=>`<a class="${n[0]===page?'on':''}" data-a="go" data-id="${n[0]}" tabindex="0">${n[1]}</a>`).join('')}
+ <div class="me"><b>${esc(me.name)}</b><small>${ROLES[me.role]}</small><button class="btn g s" data-a="out" style="margin-top:8px">Chiqish</button></div></aside>
+ <main><h1 class="t" style="margin-bottom:16px">${title}</h1>${PAGES[page]()}</main></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const d=e.target.closest('[data-demo]');if(d){const [l,p]=d.dataset.demo.split('|');document.querySelector('[name=l]').value=l;document.querySelector('[name=p]').value=p;return}
+ const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,id=el.dataset.id;
+ const R={
+  close:closeM,
+  go:()=>{page=id;ctx.q='';ctx.tid='';render()},
+  out:()=>{me=null;render()},
+  auser:()=>{const r=el.dataset.r;form("Yangi "+ROLES[r].toLowerCase(),userFields(r),o=>saveUser(o,r))},
+  euser:()=>{const u=by(db.users,id);form('Tahrirlash',userFields(u.role,u),o=>saveUser(o,u.role,id))},
+  duser:()=>{const u=by(db.users,id);if(u.id===me.id)return toast("O'zingizni o'chira olmaysiz");if(confirm(u.name+" o'chirilsinmi?")){db.users=db.users.filter(x=>x.id!==id);db.groups.forEach(g=>{if(g.teacherId===id)g.teacherId=''});log("O'chirildi: "+u.name);render()}},
+  acourse:()=>form('Yangi kurs',courseF(),o=>{db.courses.push({id:uid(),name:o.name,price:+o.price});log('Kurs: '+o.name)}),
+  ecourse:()=>form('Kursni tahrirlash',courseF(by(db.courses,id)),o=>{Object.assign(by(db.courses,id),{name:o.name,price:+o.price});save()}),
+  dcourse:()=>{if(db.groups.some(g=>g.courseId===id))return toast("Bu kursda guruhlar bor");db.courses=db.courses.filter(c=>c.id!==id);save();render()},
+  agroup:()=>{if(!db.courses.length)return toast('Avval kurs qo\'shing');form('Yangi guruh',groupF(),o=>{db.groups.push({id:uid(),...o});log('Guruh: '+o.name)})},
+  egroup:()=>form('Guruhni tahrirlash',groupF(by(db.groups,id)),o=>{Object.assign(by(db.groups,id),o);save()}),
+  dgroup:()=>{if(studentsOf(id).length)return toast("Guruhda o'quvchilar bor");db.groups=db.groups.filter(g=>g.id!==id);save();render()},
+  pay:()=>{let p=db.pays.find(x=>x.sid===id&&x.month===month());if(p)p.paid=!p.paid;else db.pays.push({id:uid(),sid:id,month:month(),amount:+el.dataset.p,paid:true});log("To'lov o'zgardi: "+by(db.users,id).name);render()},
+  anews:()=>form("Yangi e'lon",[{l:"E'lon matni",k:'text',t:'area',v:'',req:1}],o=>{db.news.unshift({id:uid(),text:o.text,date:today()});log("E'lon qo'shildi")}),
+  dnews:()=>{db.news=db.news.filter(n=>n.id!==id);save();render()},
+  mark:()=>{const s=el.dataset.s;let r=db.att.find(x=>x.gid===ctx.gid&&x.sid===id&&x.date===ctx.date);if(r)r.st=s;else db.att.push({gid:ctx.gid,sid:id,date:ctx.date,st:s});save();render()},
+  atask:()=>{const gs=myGroups();if(!gs.length)return toast('Guruh yo\'q');form('Yangi vazifa',[{l:'Sarlavha',k:'title',v:'',req:1},{l:'Guruh',k:'gid',t:'sel',o:gs.map(g=>[g.id,g.name])},{l:'Muddat',k:'due',t:'date',v:today(),req:1},{l:'Maksimal ball',k:'max',t:'number',v:100,req:1}],o=>{db.tasks.push({id:uid(),...o,max:+o.max});log('Vazifa: '+o.title)})},
+  dtask:()=>{if(confirm("Vazifa o'chirilsinmi?")){db.tasks=db.tasks.filter(t=>t.id!==id);db.subs=db.subs.filter(s=>s.tid!==id);save();render()}},
+  open:()=>{ctx.tid=id;render()},back:()=>{ctx.tid='';render()},
+  grade:()=>{const s=by(db.subs,id),t=by(db.tasks,s.tid);form('Baholash',[{l:`Ball (0–${t.max})`,k:'score',t:'number',v:s.score??'',req:1}],o=>{const n=+o.score;if(n<0||n>t.max){toast('Ball 0 dan '+t.max+' gacha bo\'lsin');return false}s.score=n;save();toast('Baholandi')})},
+  submit:()=>{const old=db.subs.find(x=>x.tid===id&&x.sid===me.id);form('Vazifani topshirish',[{l:'Javob yoki havola',k:'text',t:'area',v:old?.text||'',req:1}],o=>{if(old)old.text=o.text;else db.subs.push({id:uid(),tid:id,sid:me.id,text:o.text,score:null});save();toast('Topshirildi')},'Yuborish')}
+ };
+ R[a]&&R[a]();
+});
+document.addEventListener('input',e=>{if(e.target.dataset.a==='q'){ctx.q=e.target.value;const p=e.target.selectionStart;render();const i=$('[data-a=q]');i.focus();i.setSelectionRange(p,p)}});
+document.addEventListener('change',e=>{const a=e.target.dataset.a;if(a==='gid'||a==='date'){ctx[a]=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM();if(e.key==='Enter'&&e.target.dataset.a==='go')e.target.click()});
+render();
+</script>
+</body>
+</html>
